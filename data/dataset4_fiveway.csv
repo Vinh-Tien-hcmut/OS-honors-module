@@ -1,0 +1,11 @@
+time,txn_id,action,resource_id,lock_type
+0,T1,lock,R1,X
+1,T2,lock,R2,X
+2,T3,lock,R3,X
+3,T4,lock,R4,X
+4,T5,lock,R5,X
+5,T1,lock,R2,X
+6,T2,lock,R3,X
+7,T3,lock,R4,X
+8,T4,lock,R5,X
+9,T5,lock,R1,X

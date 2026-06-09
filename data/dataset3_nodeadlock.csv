@@ -1,0 +1,8 @@
+time,txn_id,action,resource_id,lock_type
+0,T1,lock,R1,X
+1,T2,lock,R1,X
+2,T3,lock,R2,X
+3,T3,commit,-,X
+4,T1,commit,-,X
+5,T2,lock,R2,X
+6,T2,commit,-,X
