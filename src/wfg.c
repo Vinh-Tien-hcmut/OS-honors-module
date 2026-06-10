@@ -170,7 +170,7 @@ int _more_potential_victim(Transaction* t1, Transaction* t2) {
     // 3. larger txn_id for deterministic tie-break
     if (t1->deadlock_priority == t2->deadlock_priority) {
         if (t1->n_held == t2->n_held)
-            return strcmp(t1->id, t2->id) == 1;
+            return strcmp(t1->id, t2->id) > 0;
         return t1->n_held < t2->n_held;
     }
     return t1->deadlock_priority < t2->deadlock_priority;
@@ -179,13 +179,20 @@ int _more_potential_victim(Transaction* t1, Transaction* t2) {
 int select_victim(const Simulator *s, const int *cycle, int cycle_len)
 {
     // choose victim by given policy
-    Transaction* best_victim = &(s->txns[0]);
+    Transaction* txns = s->txns;
+    int victim_idx = cycle[0];
+    Transaction* victim = &(txns[victim_idx]);
+    
     for (int i = 1; i < cycle_len; i++) {
-        Transaction* txn = &(s->txns[i]);
-        if (_more_potential_victim(txn, best_victim))
-            best_victim = txn;
+        int tnx_idx = cycle[i];
+        Transaction* txn = &(txns[tnx_idx]);
+        if (_more_potential_victim(txn, victim)) {
+            victim = txn;
+            victim_idx = tnx_idx;
+        }
     }
-    return best_victim;
+
+    return victim_idx;
 }
 
 int detect_and_resolve(Simulator *s, int time)
