@@ -1,5 +1,7 @@
 CC ?= gcc
 CFLAGS ?= -Wall -Wextra -std=c11 -O2
+# After TODO skeletons are implemented, switch to strict warnings:
+# CFLAGS ?= -Wall -Wextra -Werror -std=c11 -O2
 TARGET = deadlock_sim
 SRCDIR = src
 OBJDIR = obj
