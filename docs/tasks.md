@@ -1,7 +1,5 @@
 # Dev Task Split
 
-Tài liệu này chia việc theo `docs/design.md`. Có 4 dev, chia theo hướng cân hơn:
-
 ```text
 Dev 1: Parser + transaction/resource model
 Dev 2: Lock manager + Basic 2PL
