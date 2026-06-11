@@ -195,14 +195,35 @@ int select_victim(const Simulator *s, const int *cycle, int cycle_len)
     return victim_idx;
 }
 
+void _reset_victim(Transaction* victim, int time) {
+    victim->pc = 0;
+    victim->phase = PHASE_GROWING;
+    victim->state = TXN_RESTARTED;
+    victim->ready_at = time + 1;
+    // victim->last_start_time = time + 1;
+    victim->rollback_count++;
+    victim->restart_count++;
+}
+
 int detect_and_resolve(Simulator *s, int time)
 {
     // TODO(Dev 3): increment deadlock_checks.
+    s->metrics.deadlock_checks++;
     // TODO(Dev 3): rebuild WFG and detect cycle.
+    wfg_rebuild(s);
     // TODO(Dev 3): if no cycle, return 0.
+    int cycle[s->n_txns];
+    int cycle_len = 0;
+    if (!wfg_has_cycle(s, cycle, cycle_len))
+        return 0;
     // TODO(Dev 3): choose victim and increment deadlocks_detected.
+    int victim_idx = select_victim(s, cycle, cycle_len);
+    Transaction* victim = &(s->txns[victim_idx]);
     // TODO(Dev 3): call metrics_record_rollback() before releasing locks.
+    metrics_record_rollback(s, victim);
     // TODO(Dev 3): release victim locks.
+    txn_unlock_all(s, victim_idx, time);
     // TODO(Dev 3): reset victim pc=0, phase=GROWING, state=TXN_RESTARTED.
     // TODO(Dev 3): set victim ready_at = time + 1 and increment restart_count.
+    _reset_victim(victim, time);
 }
