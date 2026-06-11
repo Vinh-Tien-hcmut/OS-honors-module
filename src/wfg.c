@@ -3,36 +3,31 @@
 #include <stdlib.h>
 #include <string.h>
 
-
-// Resource* get_resrc_by_name(Simulator *s, char name[MAX_NAME]) {
-//     Resource* resources = s->resources;
-//     int num_resources = s->n_resources;
-//     for (int i = 0; i < num_resources; i++) {
-//         Resource *resrc = &(resources[i]);
-//         if (strcmp(resrc->id, name) == 0)
-//             return resrc;
-//     }
-//     return NULL;
-// }
-
 /*
 - case: lock resource nó đang own thì sao?
 */
 
+
+/* ==================== wfg_rebuild ==================== */
+/* ===================================================== */
+
 void wfg_rebuild(Simulator *s)
 {
+    if (s == NULL) {
+        fprintf(stderr, "Error (wfg_rebuild): simulator s is NULL");
+        exit(EXIT_FAILURE);
+    }
+
     Transaction* txns = s->txns;
     int num_txns = s->n_txns;
     Resource* resources = s->resources;
     int num_resources = s->n_resources;
     WaitForGraph* wfg = &(s->wfg);
 
-    // TODO(Dev 3): clear wait-for graph.
+    // clear wait-for graph.
     for (int i = 0; i < MAX_TXN; i++)
         memset(wfg->adj[i], 0, MAX_TXN*sizeof(int));
 
-    
-    // int waiting_resrcs_vector[num_txns];
     for (int i = 0; i < num_txns; i++)
     {
         Transaction* txn = &(txns[i]);
@@ -43,7 +38,7 @@ void wfg_rebuild(Simulator *s)
             int waiting_resrc_idx = find_resource(s, waiting_resrc_id);
             // fail-finding guard
             if (waiting_resrc_idx == -1) {
-                fprintf(stderr, "wfg_rebuild: failed to find waiting resouce %s of transcation %s", waiting_resrc_id, txn->id);
+                fprintf(stderr, "Error (wfg_rebuild): failed to find waiting resouce %s of transcation %s", waiting_resrc_id, txn->id);
                 exit(EXIT_FAILURE);
             }
             Resource* waiting_resrc = &(resources[waiting_resrc_idx]);
@@ -53,7 +48,7 @@ void wfg_rebuild(Simulator *s)
             int owner_idx = find_txn(s, owner_id);
             // fail-finding guard
             if (owner_idx == -1) {
-                fprintf(stderr, "wfg_rebuild: failed to find txn %s owning resouce %s", owner_id, waiting_resrc_id);
+                fprintf(stderr, "Error (wfg_rebuild): failed to find txn %s owning resouce %s", owner_id, waiting_resrc_id);
                 exit(EXIT_FAILURE);
             }
 
@@ -67,11 +62,24 @@ void wfg_rebuild(Simulator *s)
 
 }
 
+
+/* ==================== wfg_has_cycle ==================== */
+/* ======================================================= */
+
 /*
 Return cycle length (0 if no cycle) and fill stack[]
 */
-int _dfs_detect_cycle(int **adj, int n_txns, int *cycle) {
-    
+int _dfs_detect_cycle(const int adj[MAX_TXN][MAX_TXN], int n_txns, int *cycle)
+{
+    if (adj == NULL || cycle == NULL) {
+        fprintf(stderr, "Error (_dfs_detect_cycle): input adjacency matrix and cycle must not be NULL");
+        exit(EXIT_FAILURE);
+    }
+    if (n_txns < 0) {
+        fprintf(stderr, "Error (_dfs_detect_cycle): number of transcation must be > 0");
+        exit(EXIT_FAILURE);
+    }
+
     // Tracks node states: 0 = unvisited, 1 = visiting, 2 = fully processed
     int visited[n_txns];
     memset(visited, 0, sizeof(visited));
@@ -151,6 +159,11 @@ int _dfs_detect_cycle(int **adj, int n_txns, int *cycle) {
 
 int wfg_has_cycle(const Simulator *s, int *cycle, int *cycle_len)
 {
+    if (s == NULL || cycle == NULL || cycle_len == NULL) {
+        fprintf(stderr, "Error (wfg_has_cycle): Input simulator, cycle and cycle_len must not be NULL");
+        exit(EXIT_FAILURE);
+    }
+
     // implement DFS cycle detection.
     // fill cycle[] with transaction indexes in the cycle.
     // set cycle_len and return 1 if cycle exists, else return 0.
@@ -159,11 +172,17 @@ int wfg_has_cycle(const Simulator *s, int *cycle, int *cycle_len)
     return (*cycle_len != 0);
 }
 
-int _more_potential_victim(Transaction* t1, Transaction* t2) {
+
+/* ==================== select_victim ==================== */
+/* ======================================================= */
+
+int _more_potential_victim(const Transaction* t1, const Transaction* t2)
+{
     if (t1 == NULL || t2 == NULL) {
-        fprintf(stderr, "_more_potential_victim: invalid parameters, t1 and t2 must not be NULL.");
+        fprintf(stderr, "Error (_more_potential_victim): invalid parameters, t1 and t2 must not be NULL.");
         exit(EXIT_FAILURE);
     }
+
     // choose victim by policy:
     // 1. lowest deadlock_priority
     // 2. fewest held locks (n_held)
@@ -176,16 +195,25 @@ int _more_potential_victim(Transaction* t1, Transaction* t2) {
     return t1->deadlock_priority < t2->deadlock_priority;
 }
 
+
 int select_victim(const Simulator *s, const int *cycle, int cycle_len)
 {
+    if (s == NULL || cycle == NULL) {
+        fprintf(stderr, "Error (select_victim): Input simulator and cycle must not be NULL");
+        exit(EXIT_FAILURE);
+    }
+    if (cycle_len <= 0) {
+        fprintf(stderr, "Error (select_victim): Input cycle must have length > 0");
+        exit(EXIT_FAILURE);
+    }
     // choose victim by given policy
-    Transaction* txns = s->txns;
+    const Transaction* txns = s->txns;
     int victim_idx = cycle[0];
-    Transaction* victim = &(txns[victim_idx]);
+    const Transaction* victim = &(txns[victim_idx]);
     
     for (int i = 1; i < cycle_len; i++) {
         int tnx_idx = cycle[i];
-        Transaction* txn = &(txns[tnx_idx]);
+        const Transaction* txn = &(txns[tnx_idx]);
         if (_more_potential_victim(txn, victim)) {
             victim = txn;
             victim_idx = tnx_idx;
@@ -195,7 +223,17 @@ int select_victim(const Simulator *s, const int *cycle, int cycle_len)
     return victim_idx;
 }
 
-void _reset_victim(Transaction* victim, int time) {
+
+/* ==================== detect_and_resolve ==================== */
+/* ============================================================ */
+
+void _reset_victim(Transaction* victim, int time)
+{
+    if (victim == NULL) {
+        fprintf(stderr, "Error (_reset_victim): victim must not be NULL");
+        exit(EXIT_FAILURE);
+    }
+
     victim->pc = 0;
     victim->phase = PHASE_GROWING;
     victim->state = TXN_RESTARTED;
@@ -205,25 +243,33 @@ void _reset_victim(Transaction* victim, int time) {
     victim->restart_count++;
 }
 
+
 int detect_and_resolve(Simulator *s, int time)
 {
-    // TODO(Dev 3): increment deadlock_checks.
+    if (s == NULL) {
+        fprintf(stderr, "Error (detect_and_resolve): Input simulator must not be NULL");
+        exit(EXIT_FAILURE);
+    }
+
+    // increment deadlock_checks.
     s->metrics.deadlock_checks++;
-    // TODO(Dev 3): rebuild WFG and detect cycle.
+    // rebuild WFG and detect cycle.
     wfg_rebuild(s);
-    // TODO(Dev 3): if no cycle, return 0.
+    // if no cycle, return 0.
     int cycle[s->n_txns];
     int cycle_len = 0;
-    if (!wfg_has_cycle(s, cycle, cycle_len))
+    if (!wfg_has_cycle(s, cycle, &cycle_len))
         return 0;
-    // TODO(Dev 3): choose victim and increment deadlocks_detected.
+    // choose victim and increment deadlocks_detected.
     int victim_idx = select_victim(s, cycle, cycle_len);
     Transaction* victim = &(s->txns[victim_idx]);
-    // TODO(Dev 3): call metrics_record_rollback() before releasing locks.
+    // call metrics_record_rollback() before releasing locks.
     metrics_record_rollback(s, victim);
-    // TODO(Dev 3): release victim locks.
+    // release victim locks.
     txn_unlock_all(s, victim_idx, time);
-    // TODO(Dev 3): reset victim pc=0, phase=GROWING, state=TXN_RESTARTED.
-    // TODO(Dev 3): set victim ready_at = time + 1 and increment restart_count.
+    // reset victim pc=0, phase=GROWING, state=TXN_RESTARTED.
+    // set victim ready_at = time + 1 and increment restart_count.
     _reset_victim(victim, time);
+
+    return 1;
 }
