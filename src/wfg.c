@@ -36,27 +36,31 @@ void wfg_rebuild(Simulator *s)
             // for each WAITING txn, find resource in waiting_for.
             char* waiting_resrc_id = txn->waiting_for;
             int waiting_resrc_idx = find_resource(s, waiting_resrc_id);
-            // fail-finding guard
+            
+            // if fail to find resource then terminate
             if (waiting_resrc_idx == -1) {
                 fprintf(stderr, "Error (wfg_rebuild): failed to find waiting resouce %s of transcation %s", waiting_resrc_id, txn->id);
                 exit(EXIT_FAILURE);
             }
+
             Resource* waiting_resrc = &(resources[waiting_resrc_idx]);
 
             // find owner of that resource
             char* owner_id = waiting_resrc->owner;
             int owner_idx = find_txn(s, owner_id);
-            // fail-finding guard
+            
+            // if fail to find owner then continue
             if (owner_idx == -1) {
-                fprintf(stderr, "Error (wfg_rebuild): failed to find txn %s owning resouce %s", owner_id, waiting_resrc_id);
-                exit(EXIT_FAILURE);
+                // fprintf(stderr, "Error (wfg_rebuild): failed to find txn %s owning resouce %s", owner_id, waiting_resrc_id);
+                // exit(EXIT_FAILURE);
+                continue;
             }
 
             // if resource has owner, add edge waiting_txn -> owner_txn.
             wfg->adj[i][owner_idx] = 1;
 
             // log WAIT_FOR_EDGE for demo/report.
-            printf("WAIT_FOR_EDGE %s -> %s\n", txn->id, owner_id);
+            printf("t=%d WAIT_FOR_EDGE %s -> %s\n", s->current_time, txn->id, owner_id);
         }
     }
 
@@ -67,7 +71,8 @@ void wfg_rebuild(Simulator *s)
 /* ======================================================= */
 
 /*
-Return cycle length (0 if no cycle) and fill stack[]
+DFS cycle detection.
+Return cycle length (0 if no cycle) and fill cycle[].
 */
 int _dfs_detect_cycle(const int adj[MAX_TXN][MAX_TXN], int n_txns, int *cycle)
 {
@@ -206,11 +211,13 @@ int select_victim(const Simulator *s, const int *cycle, int cycle_len)
         fprintf(stderr, "Error (select_victim): Input cycle must have length > 0");
         exit(EXIT_FAILURE);
     }
+
     // choose victim by given policy
+    
     const Transaction* txns = s->txns;
     int victim_idx = cycle[0];
     const Transaction* victim = &(txns[victim_idx]);
-    
+
     for (int i = 1; i < cycle_len; i++) {
         int tnx_idx = cycle[i];
         const Transaction* txn = &(txns[tnx_idx]);
@@ -238,7 +245,7 @@ void _reset_victim(Transaction* victim, int time)
     victim->phase = PHASE_GROWING;
     victim->state = TXN_RESTARTED;
     victim->ready_at = time + 1;
-    // victim->last_start_time = time + 1;
+    victim->last_start_time = time + 1;
     victim->rollback_count++;
     victim->restart_count++;
 }
@@ -251,22 +258,23 @@ int detect_and_resolve(Simulator *s, int time)
         exit(EXIT_FAILURE);
     }
 
-    // increment deadlock_checks.
-    s->metrics.deadlock_checks++;
+    s->metrics.deadlock_checks++;    // increment deadlock_checks.
+
     // rebuild WFG and detect cycle.
     wfg_rebuild(s);
-    // if no cycle, return 0.
     int cycle[s->n_txns];
     int cycle_len = 0;
-    if (!wfg_has_cycle(s, cycle, &cycle_len))
+    if (!wfg_has_cycle(s, cycle, &cycle_len))   // if no cycle, return 0.
         return 0;
+    
     // choose victim and increment deadlocks_detected.
+    s->metrics.deadlocks_detected++;
     int victim_idx = select_victim(s, cycle, cycle_len);
     Transaction* victim = &(s->txns[victim_idx]);
-    // call metrics_record_rollback() before releasing locks.
-    metrics_record_rollback(s, victim);
-    // release victim locks.
-    txn_unlock_all(s, victim_idx, time);
+
+    metrics_record_rollback(s, victim);         // call metrics_record_rollback() before releasing locks.
+    txn_unlock_all(s, victim_idx, time);        // release victim locks.
+
     // reset victim pc=0, phase=GROWING, state=TXN_RESTARTED.
     // set victim ready_at = time + 1 and increment restart_count.
     _reset_victim(victim, time);
