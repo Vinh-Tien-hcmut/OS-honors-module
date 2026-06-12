@@ -7,6 +7,10 @@
  * Each module keeps function names and TODOs so devs can split work cleanly.
  */
 
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
 #define MAX_TXN 64
 #define MAX_RESOURCE 64
 #define MAX_EVENTS 256
