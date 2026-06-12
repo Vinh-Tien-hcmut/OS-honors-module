@@ -74,7 +74,7 @@ void wfg_rebuild(Simulator *s)
 DFS cycle detection.
 Return cycle length (0 if no cycle) and fill cycle[].
 */
-int _dfs_detect_cycle(const int adj[MAX_TXN][MAX_TXN], int n_txns, int *cycle)
+static int _dfs_detect_cycle(const int adj[MAX_TXN][MAX_TXN], int n_txns, int *cycle)
 {
     if (adj == NULL || cycle == NULL) {
         fprintf(stderr, "Error (_dfs_detect_cycle): input adjacency matrix and cycle must not be NULL");
@@ -143,6 +143,7 @@ int _dfs_detect_cycle(const int adj[MAX_TXN][MAX_TXN], int n_txns, int *cycle)
                             cycle[cycle_len] = dfs_stack[j];
                             cycle_len++;
                         }
+                        cycle[cycle_len] = i;
 
                         return cycle_len; // Return the length of the detected cycle
                     }
@@ -172,7 +173,7 @@ int wfg_has_cycle(const Simulator *s, int *cycle, int *cycle_len)
     // implement DFS cycle detection.
     // fill cycle[] with transaction indexes in the cycle.
     // set cycle_len and return 1 if cycle exists, else return 0.
-    memset(cycle, -1, sizeof(int)*(s->n_txns));
+    memset(cycle, -1, sizeof(int)*(s->n_txns + 1));
     *cycle_len = _dfs_detect_cycle(s->wfg.adj, s->n_txns, cycle);
     return (*cycle_len != 0);
 }
@@ -181,7 +182,7 @@ int wfg_has_cycle(const Simulator *s, int *cycle, int *cycle_len)
 /* ==================== select_victim ==================== */
 /* ======================================================= */
 
-int _more_potential_victim(const Transaction* t1, const Transaction* t2)
+static int _more_potential_victim(const Transaction* t1, const Transaction* t2)
 {
     if (t1 == NULL || t2 == NULL) {
         fprintf(stderr, "Error (_more_potential_victim): invalid parameters, t1 and t2 must not be NULL.");
@@ -234,7 +235,7 @@ int select_victim(const Simulator *s, const int *cycle, int cycle_len)
 /* ==================== detect_and_resolve ==================== */
 /* ============================================================ */
 
-void _reset_victim(Transaction* victim, int time)
+static void _reset_victim(Transaction* victim, int time)
 {
     if (victim == NULL) {
         fprintf(stderr, "Error (_reset_victim): victim must not be NULL");
@@ -262,7 +263,7 @@ int detect_and_resolve(Simulator *s, int time)
 
     // rebuild WFG and detect cycle.
     wfg_rebuild(s);
-    int cycle[s->n_txns];
+    int cycle[s->n_txns + 1];
     int cycle_len = 0;
     if (!wfg_has_cycle(s, cycle, &cycle_len))   // if no cycle, return 0.
         return 0;
