@@ -1,5 +1,7 @@
 #include "deadlock.h"
 
+#include <limits.h>
+
 static char *csv_next(char **cursor)
 {
     if (*cursor == NULL)
@@ -37,6 +39,22 @@ static int parse_priority(const char *s)
         return DEADLOCK_PRIORITY_HIGH;
     /* Thử parse số nguyên */
     return atoi(s);
+}
+
+static int parse_nonnegative_int(const char *s, int *out)
+{
+    char *end = NULL;
+    long value;
+
+    if (s == NULL || s[0] == '\0' || out == NULL)
+        return -1;
+
+    value = strtol(s, &end, 10);
+    if (end == s || *end != '\0' || value < 0 || value > INT_MAX)
+        return -1;
+
+    *out = (int)value;
+    return 0;
 }
 
 /* =========================================================
@@ -279,7 +297,13 @@ int load_transactions(Simulator *s, const char *csv_path)
         }
 
         /* Parse time */
-        int time_val = atoi(f_time);
+        int time_val;
+        if (parse_nonnegative_int(f_time, &time_val) < 0) {
+            fprintf(stderr, "[sim_core] Line %d: invalid time '%s'"
+                    " (expected non-negative integer).\n", line_num, f_time);
+            result = -1;
+            break;
+        }
 
         /* Validate và parse action */
         ActionType action_type;
