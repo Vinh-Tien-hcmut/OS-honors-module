@@ -56,7 +56,9 @@ action: lock, unlock, commit(optional)
 lock_type: X only
 ```
 
-Transaction priority is configured separately when an experiment needs it:
+Transaction priority is configured separately. Each dataset has a matching
+`configs/datasetN_priorities.csv`; most transactions are `NORMAL` by default,
+while priority experiments override selected transactions:
 
 ```csv
 txn_id,deadlock_priority
@@ -80,7 +82,7 @@ make all
 Examples:
 
 ```bash
-./deadlock_sim data/dataset1_basic.csv logs/sim1.log metrics/metrics1.csv
+./deadlock_sim data/dataset1_basic.csv logs/sim1.log metrics/metrics1.csv configs/dataset1_priorities.csv
 ./deadlock_sim data/dataset21_priority_victim.csv logs/sim21.log metrics/metrics21.csv configs/dataset21_priorities.csv
 ```
 

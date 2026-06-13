@@ -52,7 +52,7 @@ lock_type: X
 priority config: optional separate CSV, default NORMAL = 0
 ```
 
-Bản chính giữ format CSV 5 cột của đề và chỉ hỗ trợ `X-lock`. Nếu cần thí nghiệm priority, nạp thêm file config riêng `txn_id,deadlock_priority`; nếu không có config thì mọi transaction mặc định `NORMAL = 0`.
+Bản chính giữ format CSV 5 cột của đề và chỉ hỗ trợ `X-lock`. Mỗi dataset có thể đi kèm file config riêng `txn_id,deadlock_priority`; đa số config để `NORMAL = 0`, các dataset thí nghiệm victim policy mới override priority cụ thể.
 
 ## Transaction Model
 

@@ -22,7 +22,7 @@ $(OBJDIR)/%.o: $(SRCDIR)/%.c $(SRCDIR)/deadlock.h
 
 run: all
 	mkdir -p logs metrics
-	./$(TARGET) data/dataset1_basic.csv logs/sim1.log metrics/metrics1.csv
+	./$(TARGET) data/dataset1_basic.csv logs/sim1.log metrics/metrics1.csv configs/dataset1_priorities.csv
 	test -s logs/sim1.log
 	test -s metrics/metrics1.csv
 

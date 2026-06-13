@@ -1,0 +1,4 @@
+txn_id,deadlock_priority
+T1,NORMAL
+T2,NORMAL
+T3,NORMAL
