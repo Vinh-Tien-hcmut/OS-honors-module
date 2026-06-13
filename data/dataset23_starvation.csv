@@ -1,0 +1,11 @@
+time,txn_id,action,resource_id,lock_type,deadlock_priority
+0,T1,lock,R1,X,-5
+1,T2,lock,R2,X,5
+2,T1,lock,R2,X,-5
+3,T2,lock,R1,X,5
+4,T3,lock,R3,X,5
+5,T1,lock,R3,X,-5
+6,T3,lock,R1,X,5
+7,T4,lock,R4,X,5
+8,T1,lock,R4,X,-5
+9,T4,lock,R1,X,5
