@@ -126,4 +126,3 @@ time,txn_id,action,resource_id,lock_type
 124,T61,lock,R62,X
 125,T62,lock,R63,X
 126,T63,lock,R64,X
-127,T64,lock,R1,X

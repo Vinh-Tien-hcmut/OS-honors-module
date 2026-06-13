@@ -27,18 +27,32 @@ static char *csv_next(char **cursor)
     return start;
 }
 
-static int parse_priority(const char *s)
+static int parse_priority(const char *s, int *out)
 {
-    if (s == NULL || s[0] == '\0')
-        return DEADLOCK_PRIORITY_NORMAL;
-    if (strcmp(s, "LOW") == 0)
-        return DEADLOCK_PRIORITY_LOW;
-    if (strcmp(s, "NORMAL") == 0)
-        return DEADLOCK_PRIORITY_NORMAL;
-    if (strcmp(s, "HIGH") == 0)
-        return DEADLOCK_PRIORITY_HIGH;
-    /* Thử parse số nguyên */
-    return atoi(s);
+    char *end = NULL;
+    long value;
+
+    if (s == NULL || s[0] == '\0' || out == NULL)
+        return -1;
+    if (strcmp(s, "LOW") == 0) {
+        *out = DEADLOCK_PRIORITY_LOW;
+        return 0;
+    }
+    if (strcmp(s, "NORMAL") == 0) {
+        *out = DEADLOCK_PRIORITY_NORMAL;
+        return 0;
+    }
+    if (strcmp(s, "HIGH") == 0) {
+        *out = DEADLOCK_PRIORITY_HIGH;
+        return 0;
+    }
+
+    value = strtol(s, &end, 10);
+    if (end == s || *end != '\0' || value < -10 || value > 10)
+        return -1;
+
+    *out = (int)value;
+    return 0;
 }
 
 static int parse_nonnegative_int(const char *s, int *out)
@@ -112,8 +126,8 @@ int find_resource(const Simulator *s, const char *id)
  *   Khi TRANSACTION ĐÃ TỒN TẠI, cập nhật:
  *     - start_time: lấy min để đảm bảo đúng ngữ nghĩa ngay cả khi
  *       dataset không được sắp xếp theo time tăng dần.
- *     - deadlock_priority: nếu txn hiện đang ở NORMAL (chưa cấu hình)
- *       và dòng mới có priority rõ ràng hơn (LOW/HIGH), ghi nhận lại.
+     *     - deadlock_priority: mặc định NORMAL; priority thật nên nạp từ
+     *       load_priorities() để workload CSV giữ đúng format của đề.
  * ========================================================= */
 int get_or_create_txn(Simulator *s, const char *id, int start_time, int deadlock_priority)
 {
@@ -130,11 +144,7 @@ int get_or_create_txn(Simulator *s, const char *id, int start_time, int deadlock
                 s->min_start_time = start_time;
         }
 
-        // Cập nhật deadlock_priority nếu txn hiện đang NORMAL và dòng mới có priority khác NORMAL (LOW hoặc HIGH).
-        if (deadlock_priority != DEADLOCK_PRIORITY_NORMAL &&
-            t->deadlock_priority == DEADLOCK_PRIORITY_NORMAL) {
-            t->deadlock_priority = deadlock_priority;
-        }
+        (void)deadlock_priority;
 
         return idx;
     }
@@ -245,7 +255,7 @@ int append_action(Transaction *txn, const Event *event)
  *   - Bỏ qua dòng header (bắt đầu bằng "time").
  *   - Validate action: chỉ chấp nhận lock/unlock/commit.
  *   - Validate lock_type: chỉ chấp nhận X (với action lock/unlock).
- *   - deadlock_priority: tùy chọn, mặc định NORMAL=0.
+ *   - deadlock_priority mặc định NORMAL=0; cấu hình riêng bằng load_priorities().
  *   - action=commit: resource_id thường là "-", KHÔNG tạo resource.
  *   - Gom nhiều dòng cùng txn_id vào Transaction.actions[].
  *   - Mọi lỗi dữ liệu đều dừng load (break) và trả về -1.
@@ -286,7 +296,7 @@ int load_transactions(Simulator *s, const char *csv_path)
         char *f_act  = csv_next(&cursor); 
         char *f_res  = csv_next(&cursor); 
         char *f_lock = csv_next(&cursor); 
-        char *f_prio = csv_next(&cursor); 
+        char *extra = csv_next(&cursor); 
 
 
         if (!f_time || !f_txn || !f_act || !f_res || !f_lock) {
@@ -331,8 +341,15 @@ int load_transactions(Simulator *s, const char *csv_path)
             }
         }
 
-        /* Parse deadlock_priority*/
-        int priority = parse_priority(f_prio);
+        if (extra != NULL && extra[0] != '\0') {
+            fprintf(stderr,
+                    "[sim_core] Line %d: workload CSV must use 5 columns; use priority config for deadlock_priority.\n",
+                    line_num);
+            result = -1;
+            break;
+        }
+
+        int priority = DEADLOCK_PRIORITY_NORMAL;
 
         /* ---- Nạp vào Simulator ---- */
 
@@ -369,6 +386,70 @@ int load_transactions(Simulator *s, const char *csv_path)
         if (append_action(txn, &ev) < 0) {
             result = -1;
             break;
+        }
+    }
+
+    fclose(fp);
+    return result;
+}
+
+int load_priorities(Simulator *s, const char *csv_path)
+{
+    FILE *fp = fopen(csv_path, "r");
+    char line[256];
+    int line_num = 0;
+    int result = 0;
+
+    if (fp == NULL) {
+        fprintf(stderr, "[sim_core] Error: cannot open priority config '%s'.\n", csv_path);
+        return -1;
+    }
+
+    while (fgets(line, sizeof(line), fp) != NULL) {
+        char *cursor = line;
+        char *txn_id;
+        char *priority_s;
+        char *extra;
+        int priority;
+        int txn_index;
+
+        line_num++;
+
+        char *end = line + strlen(line) - 1;
+        while (end >= line && (*end == '\r' || *end == '\n'))
+            *end-- = '\0';
+
+        if (line[0] == '\0' || strncmp(line, "txn_id", 6) == 0)
+            continue;
+
+        txn_id = csv_next(&cursor);
+        priority_s = csv_next(&cursor);
+        extra = csv_next(&cursor);
+
+        if (txn_id == NULL || txn_id[0] == '\0' || priority_s == NULL || extra != NULL) {
+            fprintf(stderr, "[sim_core] Priority line %d: expected txn_id,deadlock_priority.\n", line_num);
+            result = -1;
+            break;
+        }
+
+        if (parse_priority(priority_s, &priority) != 0) {
+            fprintf(stderr,
+                    "[sim_core] Priority line %d: invalid priority '%s' (use LOW/NORMAL/HIGH or -10..10).\n",
+                    line_num, priority_s);
+            result = -1;
+            break;
+        }
+
+        txn_index = find_txn(s, txn_id);
+        if (txn_index < 0) {
+            fprintf(stderr, "[sim_core] Priority line %d: unknown transaction '%s'.\n", line_num, txn_id);
+            result = -1;
+            break;
+        }
+
+        s->txns[txn_index].deadlock_priority = priority;
+        for (int i = 0; i < s->txns[txn_index].n_actions; i++) {
+            s->txns[txn_index].actions[i].deadlock_priority = priority;
         }
     }
 

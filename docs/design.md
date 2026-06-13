@@ -49,10 +49,10 @@ Supported:
 ```text
 action: lock, unlock, commit(optional)
 lock_type: X
-deadlock_priority: optional column, default NORMAL = 0
+priority config: optional separate CSV, default NORMAL = 0
 ```
 
-Bản chính giữ format CSV của đề và chỉ hỗ trợ `X-lock`. Nếu dataset có thêm cột `deadlock_priority`, parser dùng cột đó cho victim policy; nếu không có thì mọi transaction mặc định `NORMAL = 0`.
+Bản chính giữ format CSV 5 cột của đề và chỉ hỗ trợ `X-lock`. Nếu cần thí nghiệm priority, nạp thêm file config riêng `txn_id,deadlock_priority`; nếu không có config thì mọi transaction mặc định `NORMAL = 0`.
 
 ## Transaction Model
 
@@ -98,7 +98,7 @@ rollback -> pc = 0
 commit -> pc >= n_actions hoặc gặp action commit
 ```
 
-`deadlock_priority` dùng cho victim selection, mặc định là `NORMAL = 0` nếu input không cấu hình riêng.
+`deadlock_priority` dùng cho victim selection, mặc định là `NORMAL = 0` nếu không nạp priority config riêng.
 
 `last_start_time` được cập nhật mỗi lần transaction restart để phục vụ debug/log và các phân tích phụ. Metric chính `completion_time` vẫn dùng `start_time` lần đầu để phản ánh cả chi phí rollback/restart.
 
@@ -444,7 +444,7 @@ parser / sim_core.c
   - parse CSV
   - gom event theo transaction.actions[]
   - validate action và lock_type = X
-  - parse optional deadlock_priority, default NORMAL = 0
+  - parse workload CSV 5 cột; priority nạp từ config riêng, default NORMAL = 0
 
 simulation.c
   - scheduler chạy theo transaction.pc

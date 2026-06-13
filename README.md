@@ -1,6 +1,5 @@
 # Database Deadlock Simulator
 
-
 ## Design Summary
 
 ```text
@@ -26,19 +25,21 @@ lock request bị block
 
 ```text
 src/deadlock.h      shared structs, enums, function prototypes
-src/main.c          CLI skeleton
-src/sim_core.c      parser + transaction/resource model TODOs
-src/twopl.c         lock manager + Basic 2PL TODOs
-src/wfg.c           wait-for graph + detection/recovery TODOs
-src/simulation.c    scheduler TODOs
-src/metrics.c       metrics TODOs
+src/main.c          CLI entrypoint
+src/sim_core.c      CSV parser + transaction/resource model
+src/twopl.c         X-lock manager + Basic 2PL enforcement
+src/wfg.c           wait-for graph + DFS detection + recovery
+src/simulation.c    discrete-time scheduler
+src/metrics.c       metrics collection/output
+data/               workload CSV files using assignment format
+configs/            optional transaction priority configs
 docs/design.md      technical design decisions
-docs/dev_tasks.md   4-dev task split
+docs/tasks.md       4-dev task split
 ```
 
 ## Input Format
 
-Base CSV format follows the assignment:
+Workload CSV follows the assignment format and stays 5-column:
 
 ```csv
 time,txn_id,action,resource_id,lock_type
@@ -48,23 +49,42 @@ time,txn_id,action,resource_id,lock_type
 3,T2,lock,R1,X
 ```
 
-Optional priority column:
-
-```csv
-time,txn_id,action,resource_id,lock_type,deadlock_priority
-0,T1,lock,R1,X,NORMAL
-1,T2,lock,R2,X,LOW
-```
-
 Supported values:
 
 ```text
 action: lock, unlock, commit(optional)
 lock_type: X only
-deadlock_priority: LOW, NORMAL, HIGH, or numeric value
 ```
 
-## Metrics To Implement
+Transaction priority is configured separately when an experiment needs it:
+
+```csv
+txn_id,deadlock_priority
+T1,HIGH
+T2,LOW
+```
+
+Supported priority values:
+
+```text
+deadlock_priority: LOW, NORMAL, HIGH, or numeric -10..10
+```
+
+## CLI
+
+```bash
+make all
+./deadlock_sim <dataset.csv> [log_file] [metrics_csv] [priority_config.csv]
+```
+
+Examples:
+
+```bash
+./deadlock_sim data/dataset1_basic.csv logs/sim1.log metrics/metrics1.csv
+./deadlock_sim data/dataset21_priority_victim.csv logs/sim21.log metrics/metrics21.csv configs/dataset21_priorities.csv
+```
+
+## Metrics
 
 Required by assignment:
 
@@ -94,11 +114,10 @@ throughput = completed / (last_commit_time - min_start_time + 1)
 rollback_cost = victim.n_held before releasing victim locks
 ```
 
-## Build Status
+## Run
 
 ```bash
-make all
-./deadlock_sim data/simple_deadlock.csv logs/sim.log metrics/metrics.csv
+make run       # dataset1 smoke test with output checks
+make run_all   # all datasets through run.sh
+./run.sh       # equivalent full demo script
 ```
-
-

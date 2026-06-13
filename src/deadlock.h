@@ -1,12 +1,6 @@
 #ifndef DEADLOCK_H
 #define DEADLOCK_H
 
-/*
- * Skeleton only.
- * Read docs/design.md before implementing.
- * Each module keeps function names and TODOs so devs can split work cleanly.
- */
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -133,6 +127,7 @@ typedef struct {
 
 void sim_init(Simulator *s);
 int load_transactions(Simulator *s, const char *csv_path);
+int load_priorities(Simulator *s, const char *csv_path);
 int append_action(Transaction *txn, const Event *event);
 int find_txn(const Simulator *s, const char *id);
 int find_resource(const Simulator *s, const char *id);
@@ -154,5 +149,6 @@ void metrics_record_rollback(Simulator *s, Transaction *victim);
 void metrics_finalize(Simulator *s);
 void print_metrics(const Simulator *s);
 void save_metrics_csv(const Simulator *s, const char *path);
+void simulation_set_log(FILE *f);
 
 #endif

@@ -1,0 +1,5 @@
+txn_id,deadlock_priority
+T1,-5
+T2,5
+T3,5
+T4,5

@@ -23,16 +23,16 @@ Việc cần làm:
 time,txn_id,action,resource_id,lock_type
 ```
 
-- Support optional column:
+- Support priority config riêng:
 
 ```csv
-time,txn_id,action,resource_id,lock_type,deadlock_priority
+txn_id,deadlock_priority
 ```
 
 - Validate:
   - `lock_type` chỉ hỗ trợ `X`.
   - `action` chỉ nhận `lock`, `unlock`, `commit`.
-  - `deadlock_priority` default `NORMAL = 0` nếu không có.
+  - `deadlock_priority` default `NORMAL = 0`; nếu cần thì đọc từ priority config riêng `txn_id,deadlock_priority`.
 - Gom nhiều dòng cùng `txn_id` vào `Transaction.actions[]`.
 - Tạo transaction/resource bằng helper:
   - `find_txn()`

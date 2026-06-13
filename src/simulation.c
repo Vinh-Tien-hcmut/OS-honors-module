@@ -54,6 +54,8 @@ void run_simulation(Simulator *s)
                     continue;
             }
 
+            if (tick < t->ready_at) continue;
+
             /* Implicit commit when pc has consumed all actions */
             if (t->pc >= t->n_actions) {
                 txn_commit(s, i, tick);
@@ -62,6 +64,8 @@ void run_simulation(Simulator *s)
 
             /* Execute action at pc */
             Event *ev = &t->actions[t->pc];
+
+            if (tick < ev->time && t->restart_count == 0) continue;
 
             LOG("t=%d %s pc=%d %s %s\n",
                 tick, t->id, t->pc,

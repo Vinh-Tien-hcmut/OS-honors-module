@@ -3,11 +3,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-/*
-- case: lock resource nó đang own thì sao?
-*/
-
-
 /* ==================== wfg_rebuild ==================== */
 /* ===================================================== */
 
@@ -21,7 +16,6 @@ void wfg_rebuild(Simulator *s)
     Transaction* txns = s->txns;
     int num_txns = s->n_txns;
     Resource* resources = s->resources;
-    int num_resources = s->n_resources;
     WaitForGraph* wfg = &(s->wfg);
 
     // clear wait-for graph.
