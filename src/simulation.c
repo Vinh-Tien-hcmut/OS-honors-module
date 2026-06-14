@@ -1,10 +1,25 @@
 #include "deadlock.h"
+#include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
 
 static FILE *g_log = NULL;
 void simulation_set_log(FILE *f) { g_log = f; }
 #define LOG(...) do { if (g_log) fprintf(g_log, __VA_ARGS__); } while(0)
+
+void sim_log_event(const char *fmt, ...)
+{
+    va_list args;
+    va_start(args, fmt);
+    vprintf(fmt, args);
+    va_end(args);
+
+    if (g_log != NULL) {
+        va_start(args, fmt);
+        vfprintf(g_log, fmt, args);
+        va_end(args);
+    }
+}
 
 /* ── run_simulation ───────────────────────────────────────────────── *
  * Discrete-time scheduler (design.md: Scheduler section).

@@ -1,0 +1,29 @@
+# macOS
+.DS_Store
+
+# Build outputs
+deadlock_sim
+obj/
+*.o
+
+# Runtime outputs
+logs/
+metrics/
+tmp/
+
+# Local report / LaTeX exports not for repo
+New Project/
+report/
+*.pdf
+*.aux
+*.log
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+
+# Local editor/temp files
+*.swp
+*.swo
+*~

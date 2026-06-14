@@ -54,7 +54,7 @@ void wfg_rebuild(Simulator *s)
             wfg->adj[i][owner_idx] = 1;
 
             // log WAIT_FOR_EDGE for demo/report.
-            printf("t=%d WAIT_FOR_EDGE %s -> %s\n", s->current_time, txn->id, owner_id);
+            sim_log_event("t=%d WAIT_FOR_EDGE %s -> %s\n", s->current_time, txn->id, owner_id);
         }
     }
 

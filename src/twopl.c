@@ -175,7 +175,7 @@ static void unblock_next_waiter(Simulator *s, int resource_index, int time)
         txn->waiting_for[0] = '\0';
         txn->wait_start = -1;
 
-        printf("t=%d UNBLOCK %s retry %s\n", time, txn->id, resource->id);
+        sim_log_event("t=%d UNBLOCK %s retry %s\n", time, txn->id, resource->id);
         return;
     }
 }
@@ -191,12 +191,12 @@ LockResult txn_lock(Simulator *s, int txn_index, int resource_index, int time)
     Resource *resource = &s->resources[resource_index];
 
     if (strcmp(resource->owner, txn->id) == 0) {
-        printf("t=%d GRANT %s already owns %s\n", time, txn->id, resource->id);
+        sim_log_event("t=%d GRANT %s already owns %s\n", time, txn->id, resource->id);
         return LOCK_RESULT_GRANTED;
     }
 
     if (txn->phase == PHASE_SHRINKING) {
-        printf("t=%d 2PL_VIOLATION %s cannot lock %s after unlock\n",
+        sim_log_event("t=%d 2PL_VIOLATION %s cannot lock %s after unlock\n",
                time, txn->id, resource->id);
         return LOCK_RESULT_2PL_VIOLATION;
     }
@@ -213,7 +213,7 @@ LockResult txn_lock(Simulator *s, int txn_index, int resource_index, int time)
             if (!wait_queue_push(resource, txn->id)) {
                 fprintf(stderr, "txn_lock: wait queue full for resource %s\n", resource->id);
             }
-            printf("t=%d BLOCK %s waits behind %s for %s\n",
+            sim_log_event("t=%d BLOCK %s waits behind %s for %s\n",
                    time, txn->id, front_waiter, resource->id);
             return LOCK_RESULT_BLOCKED;
         }
@@ -224,7 +224,7 @@ LockResult txn_lock(Simulator *s, int txn_index, int resource_index, int time)
             return LOCK_RESULT_BLOCKED;
         }
         copy_name_local(resource->owner, txn->id);
-        printf("t=%d GRANT %s -> %s\n", time, txn->id, resource->id);
+        sim_log_event("t=%d GRANT %s -> %s\n", time, txn->id, resource->id);
         return LOCK_RESULT_GRANTED;
     }
 
@@ -238,7 +238,7 @@ LockResult txn_lock(Simulator *s, int txn_index, int resource_index, int time)
         fprintf(stderr, "txn_lock: wait queue full for resource %s\n", resource->id);
     }
 
-    printf("t=%d BLOCK %s waits for %s owned by %s\n",
+    sim_log_event("t=%d BLOCK %s waits for %s owned by %s\n",
            time, txn->id, resource->id, resource->owner);
     return LOCK_RESULT_BLOCKED;
 }
@@ -261,7 +261,7 @@ void txn_unlock(Simulator *s, int txn_index, int resource_index, int time)
     txn_remove_lock(txn, resource_index);
     txn->phase = PHASE_SHRINKING;
 
-    printf("t=%d RELEASE %s -> %s\n", time, txn->id, resource->id);
+    sim_log_event("t=%d RELEASE %s -> %s\n", time, txn->id, resource->id);
     unblock_next_waiter(s, resource_index, time);
 }
 
@@ -293,7 +293,7 @@ void txn_commit(Simulator *s, int txn_index, int time)
 
     Transaction *txn = &s->txns[txn_index];
     if (txn->state == TXN_WAITING) {
-        printf("t=%d SKIP_COMMIT %s still waiting for %s\n",
+        sim_log_event("t=%d SKIP_COMMIT %s still waiting for %s\n",
                time, txn->id, txn->waiting_for);
         return;
     }
@@ -303,5 +303,5 @@ void txn_commit(Simulator *s, int txn_index, int time)
     txn->end_time = time;
     s->last_commit_time = time;
 
-    printf("t=%d COMMIT %s\n", time, txn->id);
+    sim_log_event("t=%d COMMIT %s\n", time, txn->id);
 }

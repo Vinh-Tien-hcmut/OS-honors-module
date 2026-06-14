@@ -150,5 +150,6 @@ void metrics_finalize(Simulator *s);
 void print_metrics(const Simulator *s);
 void save_metrics_csv(const Simulator *s, const char *path);
 void simulation_set_log(FILE *f);
+void sim_log_event(const char *fmt, ...);
 
 #endif
