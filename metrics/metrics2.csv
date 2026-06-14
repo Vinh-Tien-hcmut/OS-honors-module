@@ -1,0 +1,16 @@
+metric,value
+rollbacks,1
+completed_transactions,3
+avg_completion_time,7.67
+throughput,0.2727
+avg_latency,7.67
+avg_wait_time,2.33
+deadlocks_detected,1
+deadlock_checks,5
+total_rollback_cost,1
+avg_rollback_cost,1.00
+
+txn_id,state,start,end,completion,total_wait,rollbacks,restarts,last_rollback_cost
+T1,COMMITTED,0,9,9,4,0,0,0
+T2,COMMITTED,1,7,6,1,0,0,0
+T3,COMMITTED,2,10,8,2,1,1,1
